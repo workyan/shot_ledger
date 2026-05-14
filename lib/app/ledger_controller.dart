@@ -20,6 +20,8 @@ class LedgerController extends ChangeNotifier {
   UnmodifiableListView<Client> get clients => UnmodifiableListView(_clients);
   UnmodifiableListView<Order> get orders => UnmodifiableListView(_orders);
   bool get isReady => _isReady;
+  LedgerStoreSnapshot get snapshot =>
+      LedgerStoreSnapshot(clients: [..._clients], orders: [..._orders]);
 
   Future<void> load() async {
     final snapshot = await _store.load();
@@ -32,7 +34,7 @@ class LedgerController extends ChangeNotifier {
       ..addAll(snapshot?.orders ?? DemoData.orders);
 
     _isReady = true;
-    notifyListeners();
+    await _persist(notify: true);
   }
 
   Future<void> addClient(ClientDraft draft) async {
@@ -178,8 +180,37 @@ class LedgerController extends ChangeNotifier {
     return '${prefix}_${DateTime.now().microsecondsSinceEpoch}';
   }
 
-  Future<void> _persist() async {
-    await _store.save(clients: _clients, orders: _orders);
+  Future<void> importSnapshot(LedgerStoreSnapshot nextSnapshot) async {
+    _clients
+      ..clear()
+      ..addAll(nextSnapshot.clients);
+    _orders
+      ..clear()
+      ..addAll(nextSnapshot.orders);
+    await _persist();
+  }
+
+  Future<void> resetToDemoData() async {
+    _clients
+      ..clear()
+      ..addAll(DemoData.clients);
+    _orders
+      ..clear()
+      ..addAll(DemoData.orders);
+    await _persist();
+  }
+
+  Future<void> clearAllData() async {
+    _clients.clear();
+    _orders.clear();
+    await _store.clear();
     notifyListeners();
+  }
+
+  Future<void> _persist({bool notify = true}) async {
+    await _store.save(clients: _clients, orders: _orders);
+    if (notify) {
+      notifyListeners();
+    }
   }
 }

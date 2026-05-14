@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../app/ledger_controller.dart';
 import '../../models/client.dart';
 import '../../models/order.dart';
+import '../../services/backup_service.dart';
+import '../../services/notification_service.dart';
+import '../../services/quote_pdf_service.dart';
 import '../../theme/app_tokens.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/ledger_ui.dart';
@@ -11,11 +14,21 @@ import '../clients/clients_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../orders/orders_page.dart';
 import '../shared/ledger_sheets.dart';
+import '../shared/ledger_tools_sheets.dart';
 
 class HomeShell extends StatefulWidget {
-  const HomeShell({required this.controller, super.key});
+  const HomeShell({
+    required this.controller,
+    required this.backupService,
+    required this.notificationService,
+    required this.quotePdfService,
+    super.key,
+  });
 
   final LedgerController controller;
+  final BackupService backupService;
+  final NotificationService notificationService;
+  final QuotePdfService quotePdfService;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -23,6 +36,28 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_handleLedgerChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleLedgerChanged());
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handleLedgerChanged);
+      widget.controller.addListener(_handleLedgerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_handleLedgerChanged);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,12 +97,15 @@ class _HomeShellState extends State<HomeShell> {
             onRecordPayment: _showPaymentPickerSheet,
             onOpenCalendar: () => _switchTab(1),
             onPreviewQuote: _showQuotePreview,
+            onOpenBackupTools: _showBackupManager,
+            onOpenReminderCenter: _showReminderCenter,
             onOpenOrder: _showOrderDetailsSheet,
           ),
           CalendarPage(
             clients: clients,
             orders: orders,
             onOpenOrder: _showOrderDetailsSheet,
+            onOpenReminderCenter: _showReminderCenter,
           ),
           OrdersPage(
             clients: clients,
@@ -287,6 +325,7 @@ class _HomeShellState extends State<HomeShell> {
       context,
       orders: widget.controller.orders.toList(),
       clients: widget.controller.clients.toList(),
+      onExportQuote: _exportQuotePdf,
     );
   }
 
@@ -385,6 +424,16 @@ class _HomeShellState extends State<HomeShell> {
                       await _showPaymentEntrySheet(order);
                     },
                     child: const Text('登记收款'),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: () async {
+                      Navigator.of(sheetContext).pop();
+                      await _exportQuotePdf(
+                        order,
+                        widget.controller.clientById(order.clientId)!,
+                      );
+                    },
+                    child: const Text('导出报价'),
                   ),
                   PopupMenuButton<OrderStatus>(
                     onSelected: (status) async {
@@ -619,6 +668,72 @@ class _HomeShellState extends State<HomeShell> {
 
   String _clientName(String clientId) {
     return widget.controller.clientById(clientId)?.name ?? '未知客户';
+  }
+
+  Future<void> _exportQuotePdf(Order order, Client client) async {
+    final file = await widget.quotePdfService.exportQuote(
+      order: order,
+      client: client,
+    );
+    await widget.quotePdfService.shareQuote(file);
+  }
+
+  Future<void> _showBackupManager() async {
+    await showBackupManagerSheet(
+      context,
+      clientCount: widget.controller.clients.length,
+      orderCount: widget.controller.orders.length,
+      onExportBackup: () async {
+        final file = await widget.backupService.exportSnapshot(
+          widget.controller.snapshot,
+        );
+        await widget.backupService.shareBackupFile(file);
+      },
+      onRestoreBackup: (rawJson) async {
+        final snapshot = widget.backupService.importFromRawJson(rawJson);
+        await widget.controller.importSnapshot(snapshot);
+      },
+      onResetDemoData: widget.controller.resetToDemoData,
+    );
+  }
+
+  Future<void> _showReminderCenter() async {
+    final initialSummary = await widget.notificationService
+        .getReminderSummary();
+    if (!mounted) {
+      return;
+    }
+
+    await showReminderCenterSheet(
+      context,
+      initialSummary: initialSummary,
+      onRequestPermission: () async {
+        await widget.notificationService.requestPermissions();
+        await widget.notificationService.syncForLedger(
+          orders: widget.controller.orders.toList(),
+          clients: widget.controller.clients.toList(),
+        );
+        return widget.notificationService.getReminderSummary();
+      },
+      onSyncReminders: () async {
+        await widget.notificationService.syncForLedger(
+          orders: widget.controller.orders.toList(),
+          clients: widget.controller.clients.toList(),
+        );
+        return widget.notificationService.getReminderSummary();
+      },
+      onClearReminders: () async {
+        await widget.notificationService.clearAll();
+        return widget.notificationService.getReminderSummary();
+      },
+    );
+  }
+
+  Future<void> _handleLedgerChanged() async {
+    await widget.notificationService.syncForLedger(
+      orders: widget.controller.orders.toList(),
+      clients: widget.controller.clients.toList(),
+    );
   }
 
   void _showNotice(String message) {

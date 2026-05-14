@@ -64,12 +64,17 @@ Future<void> showQuotePreviewSheet(
   BuildContext context, {
   required List<Order> orders,
   required List<Client> clients,
+  required Future<void> Function(Order order, Client client) onExportQuote,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => _QuotePreviewSheet(orders: orders, clients: clients),
+    builder: (context) => _QuotePreviewSheet(
+      orders: orders,
+      clients: clients,
+      onExportQuote: onExportQuote,
+    ),
   );
 }
 
@@ -632,10 +637,15 @@ class _PaymentEntrySheetState extends State<_PaymentEntrySheet> {
 }
 
 class _QuotePreviewSheet extends StatefulWidget {
-  const _QuotePreviewSheet({required this.orders, required this.clients});
+  const _QuotePreviewSheet({
+    required this.orders,
+    required this.clients,
+    required this.onExportQuote,
+  });
 
   final List<Order> orders;
   final List<Client> clients;
+  final Future<void> Function(Order order, Client client) onExportQuote;
 
   @override
   State<_QuotePreviewSheet> createState() => _QuotePreviewSheetState();
@@ -643,6 +653,7 @@ class _QuotePreviewSheet extends StatefulWidget {
 
 class _QuotePreviewSheetState extends State<_QuotePreviewSheet> {
   late String _selectedOrderId;
+  bool _isExporting = false;
 
   @override
   void initState() {
@@ -742,9 +753,20 @@ class _QuotePreviewSheetState extends State<_QuotePreviewSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            '当前版本提供本地报价预览。PDF 导出可以下一步接上。',
-            style: Theme.of(context).textTheme.bodySmall,
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _isExporting
+                  ? null
+                  : () async {
+                      setState(() => _isExporting = true);
+                      await widget.onExportQuote(order, client);
+                      if (mounted) {
+                        setState(() => _isExporting = false);
+                      }
+                    },
+              child: Text(_isExporting ? '导出中...' : '导出 PDF 报价单'),
+            ),
           ),
         ],
       ),

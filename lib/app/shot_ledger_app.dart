@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/ledger_store.dart';
+import '../services/backup_service.dart';
+import '../services/notification_service.dart';
+import '../services/quote_pdf_service.dart';
 import 'ledger_controller.dart';
 import '../features/shell/home_shell.dart';
 import '../theme/app_theme.dart';
@@ -14,19 +19,30 @@ class ShotLedgerApp extends StatefulWidget {
 
 class _ShotLedgerAppState extends State<ShotLedgerApp> {
   late final LedgerController _controller;
+  late final BackupService _backupService;
+  late final NotificationService _notificationService;
+  late final QuotePdfService _quotePdfService;
   late final Future<void> _loadFuture;
 
   @override
   void initState() {
     super.initState();
     _controller = LedgerController(LedgerStore());
-    _loadFuture = _controller.load();
+    _backupService = BackupService();
+    _notificationService = NotificationService();
+    _quotePdfService = QuotePdfService();
+    _loadFuture = _bootstrap();
   }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _bootstrap() async {
+    unawaited(_notificationService.initialize());
+    await _controller.load();
   }
 
   @override
@@ -44,7 +60,12 @@ class _ShotLedgerAppState extends State<ShotLedgerApp> {
             );
           }
 
-          return HomeShell(controller: _controller);
+          return HomeShell(
+            controller: _controller,
+            backupService: _backupService,
+            notificationService: _notificationService,
+            quotePdfService: _quotePdfService,
+          );
         },
       ),
     );

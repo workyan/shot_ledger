@@ -14,6 +14,8 @@ class DashboardPage extends StatelessWidget {
     required this.onRecordPayment,
     required this.onOpenCalendar,
     required this.onPreviewQuote,
+    required this.onOpenBackupTools,
+    required this.onOpenReminderCenter,
     required this.onOpenOrder,
     super.key,
   });
@@ -24,6 +26,8 @@ class DashboardPage extends StatelessWidget {
   final VoidCallback onRecordPayment;
   final VoidCallback onOpenCalendar;
   final VoidCallback onPreviewQuote;
+  final VoidCallback onOpenBackupTools;
+  final VoidCallback onOpenReminderCenter;
   final ValueChanged<Order> onOpenOrder;
 
   @override
@@ -175,6 +179,24 @@ class DashboardPage extends StatelessWidget {
                           caption: '生成报价单',
                           icon: Icons.article_outlined,
                           onTap: onPreviewQuote,
+                        ),
+                      ),
+                      SizedBox(
+                        width: tileWidth,
+                        child: LedgerActionTile(
+                          label: '备份数据',
+                          caption: '导出或恢复本地数据',
+                          icon: Icons.backup_table_rounded,
+                          onTap: onOpenBackupTools,
+                        ),
+                      ),
+                      SizedBox(
+                        width: tileWidth,
+                        child: LedgerActionTile(
+                          label: '提醒中心',
+                          caption: '同步拍摄与账期提醒',
+                          icon: Icons.notifications_active_outlined,
+                          onTap: onOpenReminderCenter,
                         ),
                       ),
                     ],

@@ -10,6 +10,33 @@ class LedgerStoreSnapshot {
 
   final List<Client> clients;
   final List<Order> orders;
+
+  Map<String, dynamic> toMap() {
+    return {
+      'schemaVersion': 1,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'clients': clients.map((client) => client.toMap()).toList(),
+      'orders': orders.map((order) => order.toMap()).toList(),
+    };
+  }
+
+  String toJson() => jsonEncode(toMap());
+
+  factory LedgerStoreSnapshot.fromMap(Map<String, dynamic> map) {
+    return LedgerStoreSnapshot(
+      clients: (map['clients'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(Client.fromMap)
+          .toList(),
+      orders: (map['orders'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(Order.fromMap)
+          .toList(),
+    );
+  }
+
+  factory LedgerStoreSnapshot.fromJson(String source) =>
+      LedgerStoreSnapshot.fromMap(jsonDecode(source) as Map<String, dynamic>);
 }
 
 class LedgerStore {
@@ -50,5 +77,11 @@ class LedgerStore {
       _ordersKey,
       jsonEncode(orders.map((order) => order.toMap()).toList()),
     );
+  }
+
+  Future<void> clear() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove(_clientsKey);
+    await preferences.remove(_ordersKey);
   }
 }
