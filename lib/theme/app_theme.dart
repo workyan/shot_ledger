@@ -1,43 +1,38 @@
 import 'package:flutter/material.dart';
 
-class AppTheme {
-  static const _graphite = Color(0xFF181513);
-  static const _graphiteSoft = Color(0xFF26211E);
-  static const _copper = Color(0xFFC18F63);
-  static const _stone = Color(0xFFF6F2EE);
-  static const _paper = Color(0xFFFFFCF8);
-  static const _line = Color(0xFFE6D7C8);
+import 'app_tokens.dart';
 
+class AppTheme {
   static ThemeData get theme {
     final colorScheme =
         ColorScheme.fromSeed(
-          seedColor: _copper,
+          seedColor: AppColors.accent,
           brightness: Brightness.light,
-          surface: _paper,
+          surface: AppColors.surface,
         ).copyWith(
-          primary: _graphite,
-          secondary: _copper,
-          surface: _paper,
-          outline: _line,
+          primary: AppColors.ink,
+          secondary: AppColors.accent,
+          surface: AppColors.surface,
+          outline: AppColors.line,
         );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: _stone,
+      scaffoldBackgroundColor: AppColors.canvas,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: _graphite,
+        foregroundColor: AppColors.ink,
         elevation: 0,
         centerTitle: false,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: _paper,
-        indicatorColor: _copper.withValues(alpha: 0.16),
+        backgroundColor: Colors.transparent,
+        indicatorColor: AppColors.accent.withValues(alpha: 0.14),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final color = states.contains(WidgetState.selected)
-              ? _graphite
-              : _graphite.withValues(alpha: 0.72);
+              ? AppColors.ink
+              : AppColors.ink.withValues(alpha: 0.62);
           return TextStyle(
             color: color,
             fontSize: 12,
@@ -48,66 +43,80 @@ class AppTheme {
         }),
       ),
       cardTheme: CardThemeData(
-        color: _paper,
+        color: AppColors.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: _line),
+          borderRadius: BorderRadius.circular(28),
+          side: const BorderSide(color: AppColors.lineSoft),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: _paper,
+        fillColor: AppColors.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: _line),
+          borderSide: const BorderSide(color: AppColors.line),
         ),
       ),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        selectedColor: _graphite,
-        backgroundColor: _paper,
-        side: const BorderSide(color: _line),
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        selectedColor: AppColors.ink,
+        backgroundColor: AppColors.surface,
+        side: const BorderSide(color: AppColors.line),
+        labelStyle: const TextStyle(
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink,
+        ),
       ),
       textTheme: const TextTheme(
         headlineMedium: TextStyle(
-          color: _graphite,
-          fontSize: 28,
+          color: AppColors.ink,
+          fontSize: 30,
           fontWeight: FontWeight.w800,
           height: 1.1,
         ),
         headlineSmall: TextStyle(
-          color: _graphite,
-          fontSize: 22,
+          color: AppColors.ink,
+          fontSize: 20,
           fontWeight: FontWeight.w800,
         ),
         titleLarge: TextStyle(
-          color: _graphite,
+          color: AppColors.ink,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
         titleMedium: TextStyle(
-          color: _graphite,
+          color: AppColors.ink,
           fontSize: 16,
           fontWeight: FontWeight.w700,
         ),
         bodyLarge: TextStyle(
-          color: _graphite,
+          color: AppColors.inkSoft,
           fontSize: 15,
           fontWeight: FontWeight.w500,
-          height: 1.4,
+          height: 1.5,
         ),
         bodyMedium: TextStyle(
-          color: _graphiteSoft,
+          color: AppColors.inkSoft,
           fontSize: 14,
           fontWeight: FontWeight.w500,
           height: 1.45,
         ),
+        bodySmall: TextStyle(
+          color: AppColors.inkSoft,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          height: 1.4,
+        ),
         labelLarge: TextStyle(
-          color: _graphite,
+          color: AppColors.ink,
           fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+        labelMedium: TextStyle(
+          color: AppColors.ink,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
       ),

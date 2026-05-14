@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum OrderStatus {
   inquiry,
   waitingDeposit,
@@ -63,4 +65,77 @@ class Order {
   int get balanceAmount => totalPrice - paidAmount;
 
   bool get hasPendingBalance => balanceAmount > 0;
+
+  Order copyWith({
+    String? id,
+    String? clientId,
+    String? title,
+    String? serviceType,
+    String? location,
+    DateTime? shootAt,
+    DateTime? deliveryDueAt,
+    DateTime? balanceDueAt,
+    int? totalPrice,
+    int? depositAmount,
+    int? paidAmount,
+    OrderStatus? status,
+    String? note,
+  }) {
+    return Order(
+      id: id ?? this.id,
+      clientId: clientId ?? this.clientId,
+      title: title ?? this.title,
+      serviceType: serviceType ?? this.serviceType,
+      location: location ?? this.location,
+      shootAt: shootAt ?? this.shootAt,
+      deliveryDueAt: deliveryDueAt ?? this.deliveryDueAt,
+      balanceDueAt: balanceDueAt ?? this.balanceDueAt,
+      totalPrice: totalPrice ?? this.totalPrice,
+      depositAmount: depositAmount ?? this.depositAmount,
+      paidAmount: paidAmount ?? this.paidAmount,
+      status: status ?? this.status,
+      note: note ?? this.note,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'clientId': clientId,
+      'title': title,
+      'serviceType': serviceType,
+      'location': location,
+      'shootAt': shootAt.toIso8601String(),
+      'deliveryDueAt': deliveryDueAt.toIso8601String(),
+      'balanceDueAt': balanceDueAt.toIso8601String(),
+      'totalPrice': totalPrice,
+      'depositAmount': depositAmount,
+      'paidAmount': paidAmount,
+      'status': status.name,
+      'note': note,
+    };
+  }
+
+  factory Order.fromMap(Map<String, dynamic> map) {
+    return Order(
+      id: map['id'] as String,
+      clientId: map['clientId'] as String,
+      title: map['title'] as String,
+      serviceType: map['serviceType'] as String,
+      location: map['location'] as String,
+      shootAt: DateTime.parse(map['shootAt'] as String),
+      deliveryDueAt: DateTime.parse(map['deliveryDueAt'] as String),
+      balanceDueAt: DateTime.parse(map['balanceDueAt'] as String),
+      totalPrice: map['totalPrice'] as int,
+      depositAmount: map['depositAmount'] as int,
+      paidAmount: map['paidAmount'] as int,
+      status: OrderStatus.values.byName(map['status'] as String),
+      note: map['note'] as String,
+    );
+  }
+
+  String toJson() => jsonEncode(toMap());
+
+  factory Order.fromJson(String source) =>
+      Order.fromMap(jsonDecode(source) as Map<String, dynamic>);
 }
