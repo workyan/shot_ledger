@@ -1,0 +1,66 @@
+enum OrderStatus {
+  inquiry,
+  waitingDeposit,
+  confirmed,
+  shot,
+  delivering,
+  completed,
+  cancelled,
+}
+
+extension OrderStatusLabel on OrderStatus {
+  String get label {
+    switch (this) {
+      case OrderStatus.inquiry:
+        return '咨询中';
+      case OrderStatus.waitingDeposit:
+        return '待定金';
+      case OrderStatus.confirmed:
+        return '已确认';
+      case OrderStatus.shot:
+        return '已拍摄';
+      case OrderStatus.delivering:
+        return '待交付';
+      case OrderStatus.completed:
+        return '已完成';
+      case OrderStatus.cancelled:
+        return '已取消';
+    }
+  }
+}
+
+class Order {
+  const Order({
+    required this.id,
+    required this.clientId,
+    required this.title,
+    required this.serviceType,
+    required this.location,
+    required this.shootAt,
+    required this.deliveryDueAt,
+    required this.balanceDueAt,
+    required this.totalPrice,
+    required this.depositAmount,
+    required this.paidAmount,
+    required this.status,
+    required this.note,
+  });
+
+  final String id;
+  final String clientId;
+  final String title;
+  final String serviceType;
+  final String location;
+  final DateTime shootAt;
+  final DateTime deliveryDueAt;
+  final DateTime balanceDueAt;
+  final int totalPrice;
+  final int depositAmount;
+  final int paidAmount;
+  final OrderStatus status;
+  final String note;
+
+  int get balanceAmount => totalPrice - paidAmount;
+
+  bool get hasPendingBalance => balanceAmount > 0;
+}
