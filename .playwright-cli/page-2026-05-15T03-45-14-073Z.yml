@@ -1,0 +1,17 @@
+- generic [ref=e2]:
+  - banner [ref=e5]:
+    - heading "App Store Connect" [level=1] [ref=e7]:
+      - link "App Store Connect" [ref=e8] [cursor=pointer]:
+        - /url: https://appstoreconnect.apple.com
+    - navigation
+  - generic [ref=e12]:
+    - link "Apple.com" [ref=e13] [cursor=pointer]:
+      - /url: http://www.apple.com
+    - list [ref=e14]:
+      - listitem [ref=e15]: Copyright © 2026 Apple Inc. 保留所有权利。
+      - listitem [ref=e16]:
+        - link "服务条款" [ref=e17] [cursor=pointer]:
+          - /url: /olympus/v1/terms/ASC
+      - listitem [ref=e18]:
+        - link "隐私政策" [ref=e19] [cursor=pointer]:
+          - /url: http://www.apple.com/cn/legal/privacy/

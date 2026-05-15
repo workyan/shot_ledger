@@ -40,6 +40,23 @@ flutter pub get
 flutter run
 ```
 
+## iOS Release
+
+```bash
+bundle install
+bundle exec fastlane ios validate_release
+bundle exec fastlane ios release
+```
+
+`fastlane` 默认读取以下环境变量：
+
+- `APP_STORE_CONNECT_API_KEY_KEY_ID`
+- `APP_STORE_CONNECT_API_KEY_ISSUER_ID`
+- `APP_STORE_CONNECT_API_KEY_KEY_FILEPATH` 或 `APP_STORE_CONNECT_API_KEY_KEY`
+- `BUILD_NUMBER`（可选）
+- `SUBMIT_FOR_REVIEW=true`（可选）
+- `AUTOMATIC_RELEASE=true`（可选）
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

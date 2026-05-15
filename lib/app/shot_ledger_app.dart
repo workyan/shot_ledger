@@ -7,6 +7,7 @@ import '../services/backup_service.dart';
 import '../services/notification_service.dart';
 import '../services/quote_pdf_service.dart';
 import 'ledger_controller.dart';
+import 'screenshot_scene.dart';
 import '../features/shell/home_shell.dart';
 import '../theme/app_theme.dart';
 
@@ -65,6 +66,7 @@ class _ShotLedgerAppState extends State<ShotLedgerApp> {
             backupService: _backupService,
             notificationService: _notificationService,
             quotePdfService: _quotePdfService,
+            screenshotScene: screenshotScene,
           );
         },
       ),

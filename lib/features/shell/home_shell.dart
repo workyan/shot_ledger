@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/ledger_controller.dart';
+import '../../app/screenshot_scene.dart';
 import '../../models/client.dart';
 import '../../models/order.dart';
 import '../../services/backup_service.dart';
@@ -22,6 +23,7 @@ class HomeShell extends StatefulWidget {
     required this.backupService,
     required this.notificationService,
     required this.quotePdfService,
+    this.screenshotScene,
     super.key,
   });
 
@@ -29,6 +31,7 @@ class HomeShell extends StatefulWidget {
   final BackupService backupService;
   final NotificationService notificationService;
   final QuotePdfService quotePdfService;
+  final ScreenshotScene? screenshotScene;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -36,12 +39,16 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
+  bool _didOpenScreenshotScene = false;
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_handleLedgerChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _handleLedgerChanged());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _handleLedgerChanged();
+      await _openScreenshotSceneIfNeeded();
+    });
   }
 
   @override
@@ -207,6 +214,43 @@ class _HomeShellState extends State<HomeShell> {
 
   void _switchTab(int index) {
     setState(() => _currentIndex = index);
+  }
+
+  Future<void> _openScreenshotSceneIfNeeded() async {
+    if (_didOpenScreenshotScene || !mounted) {
+      return;
+    }
+
+    _didOpenScreenshotScene = true;
+    final scene = widget.screenshotScene;
+    if (scene == null) {
+      return;
+    }
+
+    switch (scene) {
+      case ScreenshotScene.dashboard:
+        return;
+      case ScreenshotScene.calendar:
+        _switchTab(1);
+        return;
+      case ScreenshotScene.orders:
+        _switchTab(2);
+        return;
+      case ScreenshotScene.clients:
+        _switchTab(3);
+        return;
+      case ScreenshotScene.orderDetail:
+        _switchTab(2);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (!mounted || widget.controller.orders.isEmpty) {
+          return;
+        }
+        final order = widget.controller.orders.firstWhere(
+          (candidate) => candidate.id == 'o2',
+          orElse: () => widget.controller.orders.first,
+        );
+        await _showOrderDetailsSheet(order);
+    }
   }
 
   Future<void> _showAddClientSheet() async {

@@ -1,0 +1,31 @@
+- main [ref=e2]:
+  - generic [ref=e4]:
+    - generic [ref=e5]: ShotLedger / 收光单
+    - heading "摄影工作室的本地接单台账" [level=1] [ref=e6]
+    - paragraph [ref=e7]: 收光单帮助独立摄影师和小型影像工作室管理客户、订单、档期、定金与尾款。 核心数据默认保存在设备本机，打开即用，不依赖账号系统。
+    - generic [ref=e8]:
+      - link "查看隐私政策" [ref=e9] [cursor=pointer]:
+        - /url: ./privacy-policy/
+      - link "查看支持页面" [ref=e10] [cursor=pointer]:
+        - /url: ./support/
+  - generic [ref=e11]:
+    - article [ref=e12]:
+      - strong [ref=e13]: 产品定位
+      - paragraph [ref=e14]: 面向摄影师、跟拍师、婚礼摄像与小型工作室，覆盖接单记录、拍摄排期、 报价整理、账期提醒与本地备份。
+    - article [ref=e15]:
+      - strong [ref=e16]: 数据原则
+      - paragraph [ref=e17]: 应用当前不要求注册账号，不内建广告 SDK，不内建第三方统计追踪。 通知、文件导出与分享仅在用户主动操作或授权后发生。
+  - generic [ref=e18]:
+    - article [ref=e19]:
+      - strong [ref=e20]: 隐私政策 URL
+      - paragraph [ref=e21]:
+        - link "./privacy-policy/" [ref=e22] [cursor=pointer]:
+          - /url: ./privacy-policy/
+      - paragraph [ref=e23]: 适用于 App Store Connect 的 Privacy Policy URL。
+    - article [ref=e24]:
+      - strong [ref=e25]: 支持 URL
+      - paragraph [ref=e26]:
+        - link "./support/" [ref=e27] [cursor=pointer]:
+          - /url: ./support/
+      - paragraph [ref=e28]: 适用于 App Store Connect 的 Support URL。
+  - paragraph [ref=e29]: 最后更新：2026-05-15

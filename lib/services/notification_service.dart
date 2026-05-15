@@ -35,7 +35,11 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation(timezoneInfo.identifier));
 
       const settings = InitializationSettings(
-        iOS: DarwinInitializationSettings(),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       );
       await _plugin.initialize(settings);
@@ -65,14 +69,23 @@ class NotificationService {
 
     final iosGranted =
         await ios?.requestPermissions(alert: true, badge: true, sound: true) ??
-        true;
+        false;
     final macGranted =
         await mac?.requestPermissions(alert: true, badge: true, sound: true) ??
-        true;
+        false;
     final androidGranted =
-        await android?.requestNotificationsPermission() ?? true;
+        await android?.requestNotificationsPermission() ?? false;
 
-    _permissionGranted = iosGranted && macGranted && androidGranted;
+    if (ios == null && mac == null && android == null) {
+      _permissionGranted = false;
+      return false;
+    }
+
+    _permissionGranted =
+        iosGranted ||
+        macGranted ||
+        androidGranted ||
+        await _refreshPermissionStatus();
     return _permissionGranted;
   }
 
@@ -84,6 +97,7 @@ class NotificationService {
         pendingRequests: [],
       );
     }
+    await _refreshPermissionStatus();
     final pending = await _plugin.pendingNotificationRequests();
     return ReminderSummary(
       permissionGranted: _permissionGranted,
@@ -96,7 +110,7 @@ class NotificationService {
     required List<Client> clients,
   }) async {
     await initialize();
-    if (!_available || !_permissionGranted) {
+    if (!_available || !await _refreshPermissionStatus()) {
       return;
     }
 
@@ -140,6 +154,43 @@ class NotificationService {
       return;
     }
     await _plugin.cancelAll();
+  }
+
+  Future<bool> _refreshPermissionStatus() async {
+    if (!_available) {
+      _permissionGranted = false;
+      return false;
+    }
+
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) {
+      _permissionGranted = (await ios.checkPermissions())?.isEnabled ?? false;
+      return _permissionGranted;
+    }
+
+    final mac = _plugin
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >();
+    if (mac != null) {
+      _permissionGranted = (await mac.checkPermissions())?.isEnabled ?? false;
+      return _permissionGranted;
+    }
+
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      _permissionGranted = await android.areNotificationsEnabled() ?? false;
+      return _permissionGranted;
+    }
+
+    _permissionGranted = false;
+    return false;
   }
 
   List<_ReminderTask> _buildReminderTasks(

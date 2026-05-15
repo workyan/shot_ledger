@@ -5,6 +5,7 @@ import '../../models/order.dart';
 import '../../theme/app_tokens.dart';
 import '../../utils/formatters.dart';
 import '../../widgets/ledger_ui.dart';
+import 'dashboard_metrics.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({
@@ -33,20 +34,7 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final pendingBalance = orders.fold<int>(
-      0,
-      (sum, order) => sum + order.balanceAmount,
-    );
-    final thisWeekOrders = orders
-        .where((order) => order.shootAt.day <= 20)
-        .length;
-    final pendingDelivery = orders
-        .where(
-          (order) =>
-              order.status == OrderStatus.shot ||
-              order.status == OrderStatus.delivering,
-        )
-        .length;
+    final metrics = DashboardMetrics.fromOrders(orders);
     final todayOrders = [...orders]
       ..sort((a, b) => a.shootAt.compareTo(b.shootAt));
 
@@ -95,7 +83,7 @@ class DashboardPage extends StatelessWidget {
                       LedgerMetricTile(
                         width: tileWidth,
                         label: '本月订单',
-                        value: '${orders.length}',
+                        value: '${metrics.monthOrderCount}',
                         icon: Icons.receipt_long_rounded,
                         tint: AppColors.bronzeSoft,
                         iconColor: AppColors.bronze,
@@ -103,7 +91,7 @@ class DashboardPage extends StatelessWidget {
                       LedgerMetricTile(
                         width: tileWidth,
                         label: '待收尾款',
-                        value: formatCurrency(pendingBalance),
+                        value: formatCurrency(metrics.pendingBalance),
                         icon: Icons.account_balance_wallet_rounded,
                         tint: AppColors.leafSoft,
                         iconColor: AppColors.leaf,
@@ -111,7 +99,7 @@ class DashboardPage extends StatelessWidget {
                       LedgerMetricTile(
                         width: tileWidth,
                         label: '本周档期',
-                        value: '$thisWeekOrders 单',
+                        value: '${metrics.weekOrderCount} 单',
                         icon: Icons.calendar_month_rounded,
                         tint: AppColors.skySoft,
                         iconColor: AppColors.sky,
@@ -119,7 +107,7 @@ class DashboardPage extends StatelessWidget {
                       LedgerMetricTile(
                         width: tileWidth,
                         label: '待交付',
-                        value: '$pendingDelivery 单',
+                        value: '${metrics.pendingDeliveryCount} 单',
                         icon: Icons.local_shipping_rounded,
                         tint: AppColors.grapeSoft,
                         iconColor: AppColors.grape,

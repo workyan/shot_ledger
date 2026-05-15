@@ -1,0 +1,5 @@
+app_identifier(ENV.fetch("APP_IDENTIFIER", "com.cc.shotledger"))
+team_id(ENV["APPLE_DEVELOPMENT_TEAM"] || ENV["APPLE_DEVELOPER_TEAM_ID"] || "GQ4F7CSR63")
+
+apple_id(ENV["APPLE_ID"]) if ENV["APPLE_ID"]
+itc_team_id(ENV["APP_STORE_CONNECT_TEAM_ID"]) if ENV["APP_STORE_CONNECT_TEAM_ID"]

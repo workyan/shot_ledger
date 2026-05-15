@@ -1,0 +1,165 @@
+default_platform(:ios)
+
+require "fileutils"
+require "shellwords"
+require "yaml"
+require "credentials_manager/appfile_config"
+
+def repo_root
+  File.expand_path("..", __dir__)
+end
+
+def run_in_repo_root(command)
+  sh("cd #{repo_root.shellescape} && #{command}")
+end
+
+def current_app_identifier
+  ENV["APP_IDENTIFIER"] || CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+end
+
+platform :ios do
+  desc "Validate the iOS release build without signing or upload"
+  lane :validate_release do
+    run_in_repo_root("flutter analyze")
+    run_in_repo_root("flutter test")
+    run_in_repo_root("flutter build ipa --release --no-codesign")
+    stage_app_store_screenshots
+  end
+
+  desc "Upload metadata and screenshots only"
+  lane :metadata do
+    api_key = load_asc_api_key
+    screenshots_path = stage_app_store_screenshots
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: current_app_identifier,
+      metadata_path: File.join(repo_root, "fastlane", "metadata"),
+      screenshots_path: screenshots_path,
+      overwrite_screenshots: true,
+      skip_binary_upload: true,
+      submit_for_review: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      automatic_release: ENV["AUTOMATIC_RELEASE"] == "true",
+      force: true,
+      run_precheck_before_submit: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      skip_metadata: ENV["SKIP_METADATA"] == "true",
+      skip_screenshots: ENV["SKIP_SCREENSHOTS"] == "true",
+      app_review_information: app_review_information_hash,
+      submission_information: submission_information_hash
+    )
+  end
+
+  desc "Build, upload, and optionally submit the iOS app"
+  lane :release do
+    api_key = load_asc_api_key
+    build_name = flutter_release_version
+    build_number = ENV["BUILD_NUMBER"] || Time.now.utc.strftime("%Y%m%d%H%M")
+    screenshots_path = stage_app_store_screenshots
+
+    run_in_repo_root("flutter pub get")
+    run_in_repo_root("flutter analyze")
+    run_in_repo_root("flutter test")
+    run_in_repo_root(
+      "flutter build ipa --release --build-name=#{build_name} --build-number=#{build_number}"
+    )
+
+    ipa_path = Dir[File.join(repo_root, "build/ios/ipa/*.ipa")].max_by { |path| File.mtime(path) }
+    UI.user_error!("No IPA was produced at build/ios/ipa") unless ipa_path
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: current_app_identifier,
+      ipa: ipa_path,
+      metadata_path: File.join(repo_root, "fastlane", "metadata"),
+      screenshots_path: screenshots_path,
+      overwrite_screenshots: true,
+      force: true,
+      submit_for_review: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      automatic_release: ENV["AUTOMATIC_RELEASE"] == "true",
+      run_precheck_before_submit: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      skip_metadata: ENV["SKIP_METADATA"] == "true",
+      skip_screenshots: ENV["SKIP_SCREENSHOTS"] == "true",
+      app_review_information: app_review_information_hash,
+      submission_information: submission_information_hash
+    )
+  end
+
+  desc "Upload an already-built IPA with metadata and screenshots"
+  lane :upload_existing do
+    api_key = load_asc_api_key
+    screenshots_path = stage_app_store_screenshots
+    ipa_path = Dir[File.join(repo_root, "build/ios/ipa/*.ipa")].max_by { |path| File.mtime(path) }
+    UI.user_error!("No IPA was produced at build/ios/ipa") unless ipa_path
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_identifier: current_app_identifier,
+      ipa: ipa_path,
+      metadata_path: File.join(repo_root, "fastlane", "metadata"),
+      screenshots_path: screenshots_path,
+      overwrite_screenshots: true,
+      force: true,
+      submit_for_review: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      automatic_release: ENV["AUTOMATIC_RELEASE"] == "true",
+      run_precheck_before_submit: ENV["SUBMIT_FOR_REVIEW"] == "true",
+      skip_metadata: ENV["SKIP_METADATA"] == "true",
+      skip_screenshots: ENV["SKIP_SCREENSHOTS"] == "true",
+      app_review_information: app_review_information_hash,
+      submission_information: submission_information_hash
+    )
+  end
+
+  private_lane :load_asc_api_key do
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_API_KEY_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+      key_filepath: ENV["APP_STORE_CONNECT_API_KEY_KEY_FILEPATH"],
+      key_content: ENV["APP_STORE_CONNECT_API_KEY_KEY"],
+      is_key_content_base64: ENV["APP_STORE_CONNECT_API_KEY_IS_KEY_CONTENT_BASE64"] == "true"
+    )
+  end
+
+  private_lane :flutter_release_version do
+    version_line = YAML.load_file(File.join(repo_root, "pubspec.yaml")).fetch("version")
+    version_line.split("+", 2).first
+  end
+
+  private_lane :stage_app_store_screenshots do
+    source_root = File.join(repo_root, "output/app-store")
+    target_root = File.join(repo_root, "build/fastlane-screenshots/zh-Hans")
+
+    UI.user_error!("Missing screenshot source directory: #{source_root}") unless Dir.exist?(source_root)
+
+    FileUtils.rm_rf(File.join(repo_root, "build/fastlane-screenshots"))
+    FileUtils.mkdir_p(target_root)
+
+    Dir.glob(File.join(source_root, "*", "*.png")).sort.each do |source|
+      device = File.basename(File.dirname(source))
+      filename = "#{device}-#{File.basename(source)}"
+      FileUtils.cp(source, File.join(target_root, filename))
+    end
+
+    File.join(repo_root, "build/fastlane-screenshots")
+  end
+
+  private_lane :submission_information_hash do
+    {
+      add_id_info_uses_idfa: false,
+      content_rights_has_rights: true,
+      export_compliance_uses_encryption: false
+    }
+  end
+
+  private_lane :app_review_information_hash do
+    if ENV["APP_REVIEW_FIRST_NAME"].to_s.empty?
+      nil
+    else
+      {
+        first_name: ENV["APP_REVIEW_FIRST_NAME"],
+        last_name: ENV["APP_REVIEW_LAST_NAME"],
+        phone_number: ENV["APP_REVIEW_PHONE_NUMBER"],
+        email_address: ENV["APP_REVIEW_EMAIL"]
+      }
+    end
+  end
+end
