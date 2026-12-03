@@ -4,6 +4,8 @@
 *.pyc
 *.swp
 .DS_Store
+.npm-cache/
+.playwright-cli/
 .atom/
 .build/
 .buildlog/
